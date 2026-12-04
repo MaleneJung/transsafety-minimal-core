@@ -4,7 +4,6 @@ use wasm_bindgen::prelude::*;
 pub mod storage;
 pub mod http;
 pub mod safes;
-pub mod github;
 
 const SPECIAL_CHARS: &str = "!_#";
 

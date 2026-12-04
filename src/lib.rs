@@ -4,6 +4,7 @@ use wasm_bindgen::prelude::*;
 pub mod storage;
 pub mod http;
 pub mod safes;
+pub mod github;
 
 const SPECIAL_CHARS: &str = "!_#";
 
@@ -34,11 +35,20 @@ pub fn get_special_char(from: char) -> char {
 }
 
 #[wasm_bindgen]
-pub fn generate_password(service: &str, user: &str, master_key: &str, leak_count: usize) -> String {
+pub fn compute_hash(bytes: &[u8], power: usize) -> Vec<u8> {
+    let mut hash: Vec<u8> = bytes.to_vec();
+    for _ in 0..power {
+        let mut hasher = Sha256::new();
+        hasher.update(hash);
+        hash = hasher.finalize().to_vec();
+    }
+    hash
+}
+
+#[wasm_bindgen]
+pub fn generate_password(service: &str, user: &str, master_key: &str, leak_count: usize, compute_power: usize) -> String {
     let leak_count_str = if leak_count > 0 { leak_count.to_string() } else { String::new() };
-    let mut hasher = Sha256::new();
-    hasher.update(format!("{service}{user}{master_key}{leak_count_str}").as_bytes());
-    let hash = hasher.finalize();
+    let hash = compute_hash(format!("{service}{user}{master_key}{leak_count_str}").as_bytes(), compute_power);
     let mut password = String::new();
     for i in 0..(hash.len() - 1) {
         let from = hash[i] as char;
@@ -82,14 +92,12 @@ pub fn decypher_byte(base: u8, sub: u8) -> u8 {
 }
 
 #[wasm_bindgen]
-pub fn generate_cypher_key(key: &str, len: usize) -> Vec<u8> {
+pub fn generate_cypher_key(key: &str, len: usize, compute_power: usize) -> Vec<u8> {
     let mut cypher_key: Vec<u8> = Vec::new();
     let mut cypher_index: usize = 0;
     while cypher_key.len() < len {
-        let mut hasher = Sha256::new();
         let i = cypher_index.to_string();
-        hasher.update(format!("{i}-{key}").as_bytes());
-        let hash = hasher.finalize();
+        let hash = compute_hash(format!("{i}-{key}").as_bytes(), compute_power);
         cypher_key.append(&mut hash.to_vec());
         cypher_index += 1;
     }
@@ -97,12 +105,12 @@ pub fn generate_cypher_key(key: &str, len: usize) -> Vec<u8> {
 } 
 
 #[wasm_bindgen]
-pub fn encrypt_text(text: &str, key: &str) -> String {
+pub fn encrypt_text(text: &str, key: &str, compute_power: usize) -> String {
     if text.len() <= 0 {
         return text.to_string();
     }
     let mut bytes: Vec<u8> = text.as_bytes().to_vec();
-    let cypher_key: Vec<u8> = generate_cypher_key(key, bytes.len());
+    let cypher_key: Vec<u8> = generate_cypher_key(key, bytes.len(), compute_power);
     for i in 0..(bytes.len() - 1) {
         bytes[i] = cypher_byte(bytes[i], cypher_key[i]);
     }
@@ -110,12 +118,12 @@ pub fn encrypt_text(text: &str, key: &str) -> String {
 }
 
 #[wasm_bindgen]
-pub fn decrypt_text(text: &str, key: &str) -> String {
+pub fn decrypt_text(text: &str, key: &str, compute_power: usize) -> String {
     if text.len() <= 0 {
         return text.to_string();
     }
     let mut bytes: Vec<u8> = hex_to_u8s(text);
-    let cypher_key: Vec<u8> = generate_cypher_key(key, bytes.len());
+    let cypher_key: Vec<u8> = generate_cypher_key(key, bytes.len(), compute_power);
     for i in 0..(bytes.len() - 1) {
         bytes[i] = decypher_byte(bytes[i], cypher_key[i]);
     } 

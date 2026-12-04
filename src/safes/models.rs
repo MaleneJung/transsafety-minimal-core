@@ -13,5 +13,11 @@ pub type SafeListModel = Vec<String>;
 pub struct SafeModel {
     pub id: String,
     pub leak_count: usize,
+    #[serde(default = "default_compute_power")]
+    pub compute_power: usize,
     pub notes: String
+}
+
+pub fn default_compute_power() -> usize {
+    1
 }

@@ -74,8 +74,8 @@ impl SafeArgs {
     }
 
     #[wasm_bindgen]
-    pub fn generate_password(&self, leak_count: usize) -> String {
-        generate_password(&self.model.service, &self.model.user, &self.model.master_key, leak_count)
+    pub fn generate_password(&self, leak_count: usize, compute_power: usize) -> String {
+        generate_password(&self.model.service, &self.model.user, &self.model.master_key, leak_count, compute_power)
     }
 
     #[wasm_bindgen]

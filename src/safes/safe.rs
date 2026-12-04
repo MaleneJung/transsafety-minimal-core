@@ -18,7 +18,8 @@ impl Safe {
         let mut model = SafeModel {
             id: id.to_string(),
             leak_count: 0,
-            notes: String::new()
+            notes: String::new(),
+            compute_power: 1
         };
         if let Some(json) = local_storage.get(&key) {
             if let Ok(obj) = serde_json::from_str::<SafeModel>(&json) {
@@ -34,11 +35,12 @@ impl Safe {
         let mut model = SafeModel {
             id: id.clone(),
             leak_count: 0,
-            notes: String::new()
+            notes: String::new(),
+            compute_power: 1
         };
         if let Some(json) = local_storage.get(&key) {
             if let Ok(obj) = serde_json::from_str::<SafeModel>(&json) {
-                model = SafeModel { id: obj.id, leak_count: obj.leak_count, notes: decrypt_text(&obj.notes, &safe_args.generate_password(0)) };
+                model = SafeModel { id: obj.id, leak_count: obj.leak_count, notes: decrypt_text(&obj.notes, &safe_args.generate_password(0, obj.compute_power), obj.compute_power), compute_power: obj.compute_power};
             }
         }
         Self { model }
@@ -50,7 +52,8 @@ impl Safe {
         let model = SafeModel {
             id: self.model.id.clone(),
             leak_count: self.model.leak_count.clone(),
-            notes: encrypt_text(&self.model.notes, &safe_args.generate_password(0))
+            notes: encrypt_text(&self.model.notes, &safe_args.generate_password(0, self.model.compute_power), self.model.compute_power),
+            compute_power: self.model.compute_power
         };
         if let Ok(json) = serde_json::to_string(&model) {
             local_storage.set(&key, &json);

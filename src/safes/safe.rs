@@ -40,7 +40,7 @@ impl Safe {
         };
         if let Some(json) = local_storage.get(&key) {
             if let Ok(obj) = serde_json::from_str::<SafeModel>(&json) {
-                model = SafeModel { id: obj.id, leak_count: obj.leak_count, notes: decrypt_text(&obj.notes, &safe_args.generate_password(0, obj.compute_power), obj.compute_power), compute_power: obj.compute_power};
+                model = SafeModel { id: obj.id, leak_count: obj.leak_count, notes: decrypt_text(&obj.notes, &safe_args.generate_password(0, 1), obj.compute_power), compute_power: obj.compute_power};
             }
         }
         Self { model }
@@ -52,7 +52,7 @@ impl Safe {
         let model = SafeModel {
             id: self.model.id.clone(),
             leak_count: self.model.leak_count.clone(),
-            notes: encrypt_text(&self.model.notes, &safe_args.generate_password(0, self.model.compute_power), self.model.compute_power),
+            notes: encrypt_text(&self.model.notes, &safe_args.generate_password(0, 1), self.model.compute_power),
             compute_power: self.model.compute_power
         };
         if let Ok(json) = serde_json::to_string(&model) {
@@ -107,6 +107,16 @@ impl Safe {
     #[wasm_bindgen]
     pub fn get_leak_count(&self) -> usize {
         self.model.leak_count.clone()
+    }
+
+    #[wasm_bindgen]
+    pub fn set_compute_power(&mut self, compute_power: usize) {
+        self.model.compute_power = compute_power
+    }
+
+    #[wasm_bindgen]
+    pub fn get_compute_power(&self) -> usize {
+        self.model.compute_power.clone()
     }
 
 }
